@@ -1,3 +1,4 @@
+using DocAssistant.Gateway.Common.Enums;
 using DocAssistant.Gateway.Data;
 using DocAssistant.Gateway.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,7 @@ namespace DocAssistant.Gateway.Repositories
         {
             return await context.ChatMessages
                 .AnyAsync(m => m.ChatId == chatId
-                    && m.Role == "Assistant"
+                    && m.Role == MessageRole.Assistant
                     && m.Timestamp == timestamp);
         }
     }

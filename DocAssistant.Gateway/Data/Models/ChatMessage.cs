@@ -14,7 +14,7 @@ namespace DocAssistant.Gateway.Data.Models
         public Guid ChatId { get; set; }
 
         [Required]
-        public string Role { get; set; } = null!; // Should be either "USER" or "ASSISTANT"
+        public MessageRole Role { get; set; }
 
         [Required]
         public string Content { get; set; } = string.Empty;

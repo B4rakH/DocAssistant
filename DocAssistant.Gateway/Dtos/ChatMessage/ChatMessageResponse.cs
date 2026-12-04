@@ -8,7 +8,7 @@ namespace DocAssistant.Gateway.Dtos.ChatMessage
         public Guid MessageId { get; set; }
         public Guid ChatId { get; set; }
         public string Content { get; set; } = string.Empty;
-        public string Role { get; set; } = MessageRole.Assistant;
+        public MessageRole Role { get; set; } = MessageRole.Assistant;
         public double? ConfidenceScore { get; set; }
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     }

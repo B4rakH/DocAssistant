@@ -1,9 +1,12 @@
-﻿namespace DocAssistant.Gateway.Common.Enums
-{
-    public static class MessageRole
-    {
-        public const string User = "USER";
+using System.Text.Json.Serialization;
 
-        public const string Assistant = "ASSISTANT";
+namespace DocAssistant.Gateway.Common.Enums
+{
+    // Stored as an integer in the database, serialized as its name ("User"/"Assistant") in JSON.
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public enum MessageRole
+    {
+        User = 0,
+        Assistant = 1
     }
 }

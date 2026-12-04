@@ -6,7 +6,7 @@ namespace DocAssistant.Gateway.Mappers
 {
     public static class ChatMessageMapper
     {
-        public static ChatMessage ToModelFromRequest(this ChatMessageRequest messageRequest, Guid chatId, string role)
+        public static ChatMessage ToModelFromRequest(this ChatMessageRequest messageRequest, Guid chatId, MessageRole role)
         {
             return new ChatMessage
             {
