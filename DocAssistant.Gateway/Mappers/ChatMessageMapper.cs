@@ -15,5 +15,10 @@ namespace DocAssistant.Gateway.Mappers
                 Content = messageRequest.Content,
             };
         }
+
+        public static ChatMessageDto ToDto(this ChatMessage message)
+        {
+            return new ChatMessageDto(message.Id, message.Role, message.Content, message.Timestamp, message.ReplyToMessageId);
+        }
     }
 }

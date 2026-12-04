@@ -2,6 +2,7 @@ using DocAssistant.Gateway.Common;
 using DocAssistant.Gateway.Common.Enums;
 using DocAssistant.Gateway.Data;
 using DocAssistant.Gateway.Data.Models;
+using DocAssistant.Gateway.Dtos.Chat;
 using DocAssistant.Gateway.Dtos.ChatMessage;
 using DocAssistant.Gateway.Dtos.Document;
 using DocAssistant.Gateway.Dtos.Events;
@@ -27,14 +28,16 @@ namespace DocAssistant.Gateway.Services
             return await chatRepository.CreateAsync(chatName);
         }
 
-        public async Task<Chat?> GetByIdAsync(Guid chatId)
+        public async Task<ChatDetailDto?> GetByIdAsync(Guid chatId)
         {
-            return await chatRepository.GetByIdAsync(chatId);
+            var chat = await chatRepository.GetByIdAsync(chatId);
+            return chat?.ToDetailDto();
         }
 
-        public async Task<List<Chat>> GetAllAsync()
+        public async Task<List<ChatDto>> GetAllAsync()
         {
-            return await chatRepository.GetAllAsync();
+            var chats = await chatRepository.GetAllAsync();
+            return chats.Select(c => c.ToDto()).ToList();
         }
 
         public async Task UploadFilesAsync(Guid chatId, List<IFormFile> files)
