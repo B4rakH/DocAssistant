@@ -5,8 +5,6 @@ Extracted from the consumer to separate transport concerns from business logic.
 
 import time
 import json
-import uuid
-from datetime import datetime
 import pika
 import logging
 
@@ -14,6 +12,15 @@ from config.settings import Settings
 from contracts.queue_names import QueueNames
 
 logger = logging.getLogger(__name__)
+
+
+def encode_message(message: dict) -> str:
+    """Serialize an event as plain JSON.
+
+    The Gateway uses MassTransit's raw JSON deserializer, which reads the whole
+    body as the event, so no MassTransit envelope is added here.
+    """
+    return json.dumps(message)
 
 
 class RabbitMQConnection:
@@ -99,17 +106,11 @@ class RabbitMQConnection:
         )
 
     def publish_message(self, routing_key: str, message: dict):
-        """Publish a message wrapped in a MassTransit-compatible envelope."""
-        envelope = {
-            "messageId": str(uuid.uuid4()),
-            "message": message,
-            "sentTime": datetime.utcnow().isoformat()
-        }
-
+        """Publish an event as plain JSON (read by MassTransit's raw JSON deserializer)."""
         self.channel.basic_publish(
             exchange='',
             routing_key=routing_key,
-            body=json.dumps(envelope),
+            body=encode_message(message),
             properties=pika.BasicProperties(
                 delivery_mode=2,  # Persistent
                 content_type='application/json'

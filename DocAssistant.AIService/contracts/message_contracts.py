@@ -10,8 +10,13 @@ Any field changes MUST be reflected in all three places:
 """
 
 from dataclasses import dataclass, field, asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
+
+
+def utc_now_iso() -> str:
+    """Current UTC time as ISO-8601 ending in 'Z' (e.g. 2026-12-04T10:00:00.123Z)."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 # ──────────────────────────────────────────────
@@ -128,7 +133,7 @@ class ChatMessageResponseEvent:
     is_success: bool = True
     confidence_score: float = 0.0
     error_message: Optional[str] = None
-    timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    timestamp: str = field(default_factory=utc_now_iso)
     correlation_id: Optional[str] = None
 
     def to_dict(self) -> dict:
