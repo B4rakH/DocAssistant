@@ -9,16 +9,17 @@ logger = logging.getLogger(__name__)
 
 class QdrantService:
     
-    def __init__(self, host: str = "localhost", port: int = 6333):
+    def __init__(self, host: str = "localhost", port: int = 6333, client: Optional[QdrantClient] = None):
         
         logger.info("Initializing Qdrant Service...")
         
         self.host = host
         self.port = port
-        self.client = None
+        self.client = client
         
-        # Connect to Qdrant
-        self._connect()
+        # Connect to Qdrant (skipped when a client is passed in, e.g. in tests)
+        if self.client is None:
+            self._connect()
         
         logger.info("Qdrant Service initialized")
     
@@ -172,7 +173,7 @@ class QdrantService:
             
             return {
                 'name': collection_name,
-                'vectors_count': info.vectors_count,
+                'indexed_vectors_count': info.indexed_vectors_count,
                 'points_count': info.points_count,
                 'status': info.status
             }
@@ -205,12 +206,12 @@ class QdrantService:
                 )
             
             # Perform vector search
-            results = self.client.search(
+            results = self.client.query_points(
                 collection_name=collection_name,
-                query_vector=query_vector,
+                query=query_vector,
                 limit=limit,
                 query_filter=search_filter
-            )
+            ).points
             
             # Format results
             formatted_results = []
