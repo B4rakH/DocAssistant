@@ -80,15 +80,13 @@ class RabbitMQConnection:
     def _setup_infrastructure(self, prefetch_count=3):
         """Setup queues and exchanges - matches C# RabbitMqService"""
 
-        # Message TTL: 5 minutes
-        queue_args = {'x-message-ttl': 300000}
-
-        # Declare queues (idempotent)
-        self.channel.queue_declare(queue=QueueNames.DOCUMENT_UPLOADED, durable=True, arguments=queue_args)
-        self.channel.queue_declare(queue=QueueNames.DOCUMENT_RESULTS, durable=True, arguments=queue_args)
-        self.channel.queue_declare(queue=QueueNames.CHAT_MESSAGE_SENT, durable=True, arguments=queue_args)
-        self.channel.queue_declare(queue=QueueNames.CHAT_MESSAGE_RESPONSE, durable=True, arguments=queue_args)
-        self.channel.queue_declare(queue=QueueNames.CHAT_DELETED, durable=True, arguments=queue_args)
+        # Declare queues (idempotent). No extra arguments, so the declarations
+        # match the ones MassTransit makes for the same queues.
+        self.channel.queue_declare(queue=QueueNames.DOCUMENT_UPLOADED, durable=True)
+        self.channel.queue_declare(queue=QueueNames.DOCUMENT_RESULTS, durable=True)
+        self.channel.queue_declare(queue=QueueNames.CHAT_MESSAGE_SENT, durable=True)
+        self.channel.queue_declare(queue=QueueNames.CHAT_MESSAGE_RESPONSE, durable=True)
+        self.channel.queue_declare(queue=QueueNames.CHAT_DELETED, durable=True)
 
         # Set QoS - match prefetch to thread pool size for optimal throughput
         self.channel.basic_qos(prefetch_count=prefetch_count)
