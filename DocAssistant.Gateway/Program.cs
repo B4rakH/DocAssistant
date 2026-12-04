@@ -72,6 +72,14 @@ namespace DocAssistant.Gateway
 
             var app = builder.Build();
 
+            // Apply pending EF Core migrations automatically in development
+            if (app.Environment.IsDevelopment())
+            {
+                using var scope = app.Services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                await db.Database.MigrateAsync();
+            }
+
             // Ensure MinIO bucket exists
             using (var scope = app.Services.CreateScope())
             {

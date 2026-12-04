@@ -58,10 +58,23 @@ docker-compose up -d
 Navigate into the Gateway directory, apply database migrations, and run the project:
 ```bash
 cd DocAssistant.Gateway
+dotnet tool install --global dotnet-ef --version 9.0.11   # once
+dotnet ef database update
 dotnet run
 ```
-The Gateway API will be available (by default) at `https://localhost:7157` or `http://localhost:5157`.
+In the `Development` environment the Gateway also applies pending migrations on startup.
+
+The Gateway API will be available (by default) at `https://localhost:7214` or `http://localhost:5010`.
 Swagger UI is available at `/swagger`.
+
+> **Upgrading from an earlier checkout:** the RabbitMQ queues used to be declared with a message TTL,
+> which now conflicts with the current declarations (`PRECONDITION_FAILED`). Delete them once
+> (this discards any messages still waiting in them):
+> ```bash
+> for q in documents.uploaded documents.results chat.messages.sent chat.messages.responses chat.deleted; do
+>   docker exec doc-assistant-rabbitmq rabbitmqctl delete_queue $q
+> done
+> ```
 
 ### 3. Run the AI Service
 Navigate into the AIService directory, install dependencies, and start the python worker:
@@ -77,6 +90,8 @@ python -m venv .venv
 pip install -r requirements.txt
 python main.py
 ```
+
+To run the tests: `pip install -r requirements-dev.txt` and then `python -m pytest`.
 
 ---
 
