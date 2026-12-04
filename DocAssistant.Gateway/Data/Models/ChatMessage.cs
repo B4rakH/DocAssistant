@@ -21,6 +21,9 @@ namespace DocAssistant.Gateway.Data.Models
 
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
 
+        // For assistant replies: the user message this reply answers (unique)
+        public Guid? ReplyToMessageId { get; set; }
+
         // Navigation property
         public Chat Chat { get; set; } = null!;
     }

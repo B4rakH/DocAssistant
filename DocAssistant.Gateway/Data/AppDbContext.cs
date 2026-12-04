@@ -65,6 +65,11 @@ namespace DocAssistant.Gateway.Data
             modelBuilder.Entity<ChatMessage>()
                 .HasIndex(m => m.ChatId);
 
+            // At most one assistant reply per user message (prevents duplicates on redelivery)
+            modelBuilder.Entity<ChatMessage>()
+                .HasIndex(m => m.ReplyToMessageId)
+                .IsUnique();
+
             modelBuilder.Entity<Document>()
                 .HasIndex(d => d.Status);
         }

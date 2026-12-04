@@ -46,11 +46,19 @@ namespace DocAssistant.Gateway.Consumers
                     return;
                 }
 
-                // Prevent duplicate AI responses on retry
-                var alreadyExists = await chatMessageRepository.ExistsResponseForMessageAsync(
-                    response.ChatId, response.Timestamp);
+                // Save AI response to database. The Gateway sets the timestamp itself (always UTC).
+                var aiMessage = new ChatMessage
+                {
+                    ChatId = response.ChatId,
+                    Role = MessageRole.Assistant,
+                    Content = response.Response,
+                    Timestamp = DateTime.UtcNow,
+                    ReplyToMessageId = response.MessageId
+                };
 
-                if (alreadyExists)
+                var result = await chatMessageRepository.TryCreateReplyAsync(aiMessage, context.CancellationToken);
+
+                if (result == ReplySaveResult.Duplicate)
                 {
                     logger.LogWarning(
                         "AI response for message {MessageId} in chat {ChatId} already exists. Skipping duplicate.",
@@ -59,16 +67,14 @@ namespace DocAssistant.Gateway.Consumers
                     return;
                 }
 
-                // Save AI response to database
-                var aiMessage = new ChatMessage
+                if (result == ReplySaveResult.ChatNotFound)
                 {
-                    ChatId = response.ChatId,
-                    Role = MessageRole.Assistant,
-                    Content = response.Response,
-                    Timestamp = response.Timestamp
-                };
-
-                await chatMessageRepository.CreateAsync(aiMessage);
+                    logger.LogWarning(
+                        "Chat {ChatId} no longer exists. Dropping AI response for message {MessageId}.",
+                        response.ChatId,
+                        response.MessageId);
+                    return;
+                }
 
                 logger.LogInformation(
                     "Saved AI response {ResponseId} for chat {ChatId}",

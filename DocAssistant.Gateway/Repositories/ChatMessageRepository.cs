@@ -1,4 +1,3 @@
-using DocAssistant.Gateway.Common.Enums;
 using DocAssistant.Gateway.Data;
 using DocAssistant.Gateway.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -32,12 +31,31 @@ namespace DocAssistant.Gateway.Repositories
             }
         }
 
-        public async Task<bool> ExistsResponseForMessageAsync(Guid chatId, DateTime timestamp)
+        public async Task<ReplySaveResult> TryCreateReplyAsync(ChatMessage reply, CancellationToken cancellationToken = default)
         {
-            return await context.ChatMessages
-                .AnyAsync(m => m.ChatId == chatId
-                    && m.Role == MessageRole.Assistant
-                    && m.Timestamp == timestamp);
+            if (reply.ReplyToMessageId == null)
+                throw new ArgumentException("A reply must have ReplyToMessageId set.", nameof(reply));
+
+            context.ChatMessages.Add(reply);
+
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+                return ReplySaveResult.Created;
+            }
+            catch (DbUpdateException)
+            {
+                // The insert failed: find out whether it was the unique reply index or the chat foreign key
+                context.Entry(reply).State = EntityState.Detached;
+
+                if (await context.ChatMessages.AnyAsync(m => m.ReplyToMessageId == reply.ReplyToMessageId, cancellationToken))
+                    return ReplySaveResult.Duplicate;
+
+                if (!await context.Chats.AnyAsync(c => c.Id == reply.ChatId, cancellationToken))
+                    return ReplySaveResult.ChatNotFound;
+
+                throw;
+            }
         }
     }
 }

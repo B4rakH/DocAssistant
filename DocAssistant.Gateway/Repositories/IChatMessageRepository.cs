@@ -10,6 +10,10 @@ namespace DocAssistant.Gateway.Repositories
         
         Task DeleteAsync(Guid messageId);
 
-        Task<bool> ExistsResponseForMessageAsync(Guid chatId, DateTime timestamp);
+        /// <summary>
+        /// Saves an assistant reply. Returns Duplicate if a reply to the same user message
+        /// already exists, or ChatNotFound if the chat no longer exists.
+        /// </summary>
+        Task<ReplySaveResult> TryCreateReplyAsync(ChatMessage reply, CancellationToken cancellationToken = default);
     }
 }
