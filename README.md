@@ -105,6 +105,11 @@ To maintain clear boundaries and type-safety across different languages (.NET an
 * `chat_message_response.schema.json`
 * `queues.json` (Queue routing definitions)
 
+Wire format on RabbitMQ:
+* **Gateway → AI Service**: MassTransit's standard envelope; the AI Service reads the event from its `message` field.
+* **AI Service → Gateway**: plain JSON (the event itself, no envelope), read by MassTransit's raw JSON deserializer. Timestamps are UTC ISO-8601 ending in `Z`.
+* Queues are durable and declared without extra arguments on both sides, so the declarations match.
+
 ---
 
 ## Real-Time Capabilities (SignalR)
