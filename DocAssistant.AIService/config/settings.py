@@ -22,6 +22,13 @@ class Settings:
         # AI Models
         self.embedding_model = os.getenv('EMBEDDING_MODEL', 'BAAI/bge-small-en-v1.5')
 
+        # LLM (Ollama)
+        self.llm_enabled = os.getenv('LLM_ENABLED', 'true').lower() == 'true'
+        self.ollama_url = os.getenv('OLLAMA_URL', 'http://localhost:11434')
+        self.ollama_model = os.getenv('OLLAMA_MODEL', 'llama3.2:3b')
+        self.llm_timeout_seconds = float(os.getenv('LLM_TIMEOUT_SECONDS', 60))
+        self.relevance_threshold = float(os.getenv('RELEVANCE_THRESHOLD', 0.5))
+
         # Qdrant
         self.qdrant_host = os.getenv('QDRANT_HOST', 'localhost')
         self.qdrant_port = int(os.getenv('QDRANT_PORT', 6333))
