@@ -61,16 +61,17 @@ class AIService:
             raise
         
     
-    def extract_text_from_pdf(self, file_path: str) -> str:
+    def extract_pages_from_pdf(self, file_path: str) -> List[str]:
         """
-        Extract text from PDF file
-        
+        Extract text from PDF file, page by page
+
         Args:
             file_path: Path to PDF file
-            
+
         Returns:
-            Extracted text as string
-            
+            One string per page (page 1 first). Pages without text are kept
+            as empty strings so list positions still match page numbers.
+
         Raises:
             FileNotFoundError: If file doesn't exist
             Exception: If extraction fails
@@ -82,51 +83,55 @@ class AIService:
         
         logger.info(f"Extracting text from: {os.path.basename(file_path)}")
         
-        text = ""
-        
         # Step 2: Try pdfplumber first (better for complex PDFs)
         try:
-            text = self._extract_with_pdfplumber(file_path)
-            if text.strip():
-                logger.info(f"Extracted {len(text)} characters using pdfplumber")
-                return text
+            pages = self._extract_with_pdfplumber(file_path)
+            if self._has_text(pages):
+                logger.info(f"Extracted {len(pages)} pages using pdfplumber")
+                return pages
         except Exception as e:
             logger.warning(f"pdfplumber failed: {e}")
-        
+
         # Step 3: Fallback to PyPDF2
         try:
-            text = self._extract_with_pypdf2(file_path)
-            if text.strip():
-                logger.info(f"Extracted {len(text)} characters using PyPDF2")
-                return text
+            pages = self._extract_with_pypdf2(file_path)
+            if self._has_text(pages):
+                logger.info(f"Extracted {len(pages)} pages using PyPDF2")
+                return pages
         except Exception as e:
             logger.error(f"PyPDF2 also failed: {e}")
             raise Exception("Failed to extract text from PDF")
-        
-        if not text.strip():
-            raise Exception("PDF appears to be empty or scanned (no text found)")
-        
-        return text
-    
-    def _extract_with_pdfplumber(self, file_path: str) -> str:
-        """Extract text using pdfplumber (better quality)"""
-        text = ""
+
+        raise Exception("PDF appears to be empty or scanned (no text found)")
+
+    @staticmethod
+    def _has_text(pages: List[str]) -> bool:
+        return any(page.strip() for page in pages)
+
+    def _extract_with_pdfplumber(self, file_path: str) -> List[str]:
+        """Extract text per page using pdfplumber (better quality)"""
         with pdfplumber.open(file_path) as pdf:
-            for page_num, page in enumerate(pdf.pages, 1):
-                page_text = page.extract_text()
-                if page_text:
-                    text += page_text + "\n\n"
-        return text
-    
-    def _extract_with_pypdf2(self, file_path: str) -> str:
-        """Extract text using PyPDF2 (fallback method)"""
-        text = ""
+            return [page.extract_text() or "" for page in pdf.pages]
+
+    def _extract_with_pypdf2(self, file_path: str) -> List[str]:
+        """Extract text per page using PyPDF2 (fallback method)"""
         reader = PdfReader(file_path)
-        for page_num, page in enumerate(reader.pages, 1):
-            page_text = page.extract_text()
-            if page_text:
-                text += page_text + "\n\n"
-        return text
+        return [page.extract_text() or "" for page in reader.pages]
+
+    def chunk_pages(self, pages: List[str]) -> List[Dict[str, any]]:
+        """
+        Chunk each page separately so every chunk knows its page number.
+        Chunk indexes keep counting across the whole document.
+        """
+        chunks = []
+        for page_number, page_text in enumerate(pages, 1):
+            for chunk in self.chunk_text(page_text):
+                chunk['index'] = len(chunks)
+                chunk['page'] = page_number
+                chunks.append(chunk)
+
+        logger.info(f"Created {len(chunks)} chunks from {len(pages)} pages")
+        return chunks
     
     def chunk_text(self, text: str) -> List[Dict[str, any]]:
         """
@@ -143,7 +148,7 @@ class AIService:
         Returns:
             List of chunks with metadata
         """
-        logger.info(f"Chunking text ({len(text)} characters)...")
+        logger.debug(f"Chunking text ({len(text)} characters)...")
         
         # Clean the text first
         text = text.strip()
@@ -177,7 +182,7 @@ class AIService:
             # Move start position (with overlap)
             start += (self.chunk_size - self.chunk_overlap)
         
-        logger.info(f"Created {len(chunks)} chunks")
+        logger.debug(f"Created {len(chunks)} chunks")
         return chunks
     
     def generate_embeddings(self, chunks: List[Dict[str, any]]) -> List[Dict[str, any]]:

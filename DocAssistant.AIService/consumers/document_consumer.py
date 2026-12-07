@@ -299,8 +299,8 @@ class DocumentConsumer:
         """
         AI processing pipeline:
         1. Validate file (type, size, format)
-        2. Extract text from PDF
-        3. Chunk text into smaller pieces
+        2. Extract text from PDF, page by page
+        3. Chunk each page into smaller pieces (chunks keep their page number)
         4. Generate embeddings for each chunk
         5. Store vectors in chat-specific Qdrant collection
         """
@@ -320,17 +320,17 @@ class DocumentConsumer:
 
             # Step 2: Extract text from PDF
             logger.info(f"   Extracting text from PDF...")
-            text = self.ai_service.extract_text_from_pdf(file_path)
+            pages = self.ai_service.extract_pages_from_pdf(file_path)
 
-            if not text or not text.strip():
+            if not any(page.strip() for page in pages):
                 logger.error(f"   No text extracted from PDF")
                 return False
 
-            logger.info(f"   Extracted {len(text)} characters")
+            logger.info(f"   Extracted {len(pages)} pages")
 
-            # Step 3: Chunk the text
+            # Step 3: Chunk the pages
             logger.info(f"   Chunking text...")
-            chunks = self.ai_service.chunk_text(text)
+            chunks = self.ai_service.chunk_pages(pages)
 
             if not chunks:
                 logger.error(f"   No chunks created from text")
