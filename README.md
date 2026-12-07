@@ -54,6 +54,11 @@ docker-compose up -d
 ```
 *Wait a moment for all services to become healthy.*
 
+Download the LLM used to generate answers (once, the model is kept in the `ollama_data` volume):
+```bash
+docker compose exec ollama ollama pull llama3.2:3b
+```
+
 ### 2. Run the Gateway Service
 Navigate into the Gateway directory, apply database migrations, and run the project:
 ```bash
@@ -92,6 +97,10 @@ python main.py
 ```
 
 To run the tests: `pip install -r requirements-dev.txt` and then `python -m pytest`.
+
+LLM settings (optional, in `.env`): `LLM_ENABLED` (default `true`; `false` returns the matching chunks as before),
+`OLLAMA_URL` (`http://localhost:11434`), `OLLAMA_MODEL` (`llama3.2:3b`), `LLM_TIMEOUT_SECONDS` (`60`),
+`RELEVANCE_THRESHOLD` (`0.5`; below this best-chunk score the LLM is not called).
 
 ---
 
