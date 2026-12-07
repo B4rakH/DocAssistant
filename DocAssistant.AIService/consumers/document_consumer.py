@@ -16,6 +16,8 @@ from consumers.health_check import HealthCheckServer
 from services.ai_service import AIService
 from services.qdrant_service import QdrantService
 from services.minio_service import MinioService
+from services.llm_service import OllamaClient
+from services.answer_service import build_answer
 from contracts.message_contracts import (
     DocumentUploadedEvent, DocumentProcessedEvent,
     ChatMessageSentEvent, ChatMessageResponseEvent,
@@ -75,6 +77,17 @@ class DocumentConsumer:
             self.qdrant_service = QdrantService(
                 host=self.settings.qdrant_host,
                 port=self.settings.qdrant_port
+            )
+
+            # LLM client (plain HTTP, no connection is opened here)
+            self.llm_client = OllamaClient(
+                base_url=self.settings.ollama_url,
+                model=self.settings.ollama_model,
+                timeout_seconds=self.settings.llm_timeout_seconds
+            )
+            logger.info(
+                f"LLM {'enabled' if self.settings.llm_enabled else 'disabled'}: "
+                f"{self.settings.ollama_model} at {self.settings.ollama_url}"
             )
 
             logger.info("AI services initialized successfully")
@@ -470,7 +483,7 @@ class DocumentConsumer:
         Steps:
         1. Convert question to embedding
         2. Search chat collection for relevant chunks
-        3. Return the relevant chunks (we'll add LLM later)
+        3. Build the answer from the chunks (LLM answer with sources, see answer_service)
         """
         try:
             logger.info(f"Processing chat question for chat: {chat_id}")
@@ -503,21 +516,17 @@ class DocumentConsumer:
                 limit=5
             )
 
-            if not similar_chunks:
-                logger.warning("No relevant documents found")
-                raise ValueError("I couldn't find relevant information in your documents.")
-
             logger.info(f"   Found {len(similar_chunks)} relevant chunks")
 
-            # For now, just return the text from chunks
-            # (We'll add LLM later to generate better answers)
-            answer_parts = []
-            for i, chunk in enumerate(similar_chunks, 1):
-                score = chunk.get('score', 0)
-                text = chunk.get('text', '')
-                answer_parts.append(f"[Match {i} - Score: {score:.2f}]\n{text}\n")
-
-            answer = "\n".join(answer_parts)
+            # Step 3: Build the answer. Runs on this pool thread; ack and publish
+            # still go through add_callback_threadsafe in _process_chat_task.
+            answer = build_answer(
+                question,
+                similar_chunks,
+                self.llm_client,
+                llm_enabled=self.settings.llm_enabled,
+                relevance_threshold=self.settings.relevance_threshold
+            )
             logger.info(f"Answer generated successfully")
 
             return answer
