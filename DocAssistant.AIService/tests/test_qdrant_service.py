@@ -1,4 +1,7 @@
+import uuid
+
 from qdrant_client import QdrantClient
+from qdrant_client.models import PointStruct
 
 from services.qdrant_service import QdrantService
 
@@ -58,3 +61,29 @@ def test_get_collection_info_reports_point_count():
     assert info["points_count"] == 2
     assert "indexed_vectors_count" in info
     assert "vectors_count" not in info
+
+
+def test_search_returns_document_name_and_page():
+    service = make_service()
+    stored = chunk(0, "alpha", [1, 0, 0])
+    stored["page"] = 3
+    service.store_document_chunks(COLLECTION, "doc-1", [stored], document_name="report.pdf")
+
+    result = service.search_similar_chunks(COLLECTION, [1, 0, 0], limit=1)[0]
+
+    assert result["document_name"] == "report.pdf"
+    assert result["page"] == 3
+
+
+def test_search_tolerates_chunks_stored_before_name_and_page_existed():
+    service = make_service()
+    service.client.upsert(COLLECTION, points=[
+        PointStruct(id=str(uuid.uuid4()), vector=[1, 0, 0],
+                    payload={"document_id": "old", "chunk_index": 0, "text": "old chunk"}),
+    ])
+
+    result = service.search_similar_chunks(COLLECTION, [1, 0, 0], limit=1)[0]
+
+    assert result["text"] == "old chunk"
+    assert result["document_name"] is None
+    assert result["page"] is None

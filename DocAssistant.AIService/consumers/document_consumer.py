@@ -7,6 +7,7 @@ import time
 import json
 import os
 from datetime import datetime
+from typing import Optional
 from concurrent.futures import ThreadPoolExecutor
 import logging
 
@@ -168,11 +169,13 @@ class DocumentConsumer:
             logger.info(f"   MinIO path: {event.file_path}")
             logger.info(f"   Size: {event.file_size} bytes")
             logger.info(f"   Type: {event.content_type}")
+            logger.info(f"   File name: {event.file_name}")
 
             # Submit heavy work to thread pool
             self.executor.submit(
                 self._process_document_task,
-                ch, method.delivery_tag, event.document_id, event.file_path, event.chat_id, event.correlation_id
+                ch, method.delivery_tag, event.document_id, event.file_path, event.chat_id, event.correlation_id,
+                event.file_name
             )
 
         except json.JSONDecodeError as e:
@@ -188,7 +191,8 @@ class DocumentConsumer:
             logger.error(f"Unexpected error dispatching document task: {e}", exc_info=True)
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
-    def _process_document_task(self, ch, delivery_tag, document_id, file_path, chat_id, correlation_id):
+    def _process_document_task(self, ch, delivery_tag, document_id, file_path, chat_id, correlation_id,
+                               file_name=None):
         """Heavy document processing — runs in thread pool worker."""
         try:
             # Download file from MinIO
@@ -206,7 +210,7 @@ class DocumentConsumer:
 
             try:
                 # Process the document
-                success = self.process_document(document_id, local_file_path, chat_id)
+                success = self.process_document(document_id, local_file_path, chat_id, file_name=file_name)
                 error_msg = None if success else "Processing logic failed inside AI Service"
 
                 # Send result back to Gateway
@@ -295,7 +299,8 @@ class DocumentConsumer:
 
         logger.info(f"   File validation passed ({file_size / 1024:.1f} KB)")
 
-    def process_document(self, document_id: str, file_path: str, chat_id: str) -> bool:
+    def process_document(self, document_id: str, file_path: str, chat_id: str,
+                         file_name: Optional[str] = None) -> bool:
         """
         AI processing pipeline:
         1. Validate file (type, size, format)
@@ -353,7 +358,8 @@ class DocumentConsumer:
                 operation=lambda: self.qdrant_service.store_document_chunks(
                     collection_name=collection_name,
                     document_id=document_id,
-                    chunks=chunks_with_embeddings
+                    chunks=chunks_with_embeddings,
+                    document_name=file_name
                 ),
                 operation_name="Qdrant storage"
             )

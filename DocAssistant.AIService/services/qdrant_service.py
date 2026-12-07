@@ -107,12 +107,14 @@ class QdrantService:
             logger.error(f"Failed to delete collection: {e}")
             raise
     
-    def store_document_chunks(self, collection_name: str, document_id: str, chunks: List[Dict]):
+    def store_document_chunks(self, collection_name: str, document_id: str, chunks: List[Dict],
+                              document_name: Optional[str] = None):
         """
         Args:
             collection_name: Collection to store in
             document_id: Unique ID of the document
             chunks: List of chunks with embeddings from AI service
+            document_name: Original file name, shown as the source of answers
         """
         try:
             if not self.collection_exists(collection_name):
@@ -136,6 +138,8 @@ class QdrantService:
                     payload={
                         # Metadata we can search and filter by
                         'document_id': document_id,
+                        'document_name': document_name,
+                        'page': chunk.get('page'),
                         'chunk_index': chunk['index'],
                         'text': chunk['text'],
                         'start_pos': chunk['start_pos'],
@@ -220,6 +224,8 @@ class QdrantService:
                     'id': result.id,
                     'score': result.score,  # Similarity score (0-1, higher = more similar)
                     'document_id': result.payload.get('document_id'),
+                    'document_name': result.payload.get('document_name'),
+                    'page': result.payload.get('page'),
                     'chunk_index': result.payload.get('chunk_index'),
                     'text': result.payload.get('text'),
                     'start_pos': result.payload.get('start_pos'),
