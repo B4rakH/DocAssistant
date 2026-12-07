@@ -10,8 +10,8 @@ from services.llm_service import LLMError, build_messages, source_label
 
 logger = logging.getLogger(__name__)
 
-NO_INFO_ANSWER = "Yüklenen dokümanlarda bu soruyla ilgili bilgi bulamadım."
-FALLBACK_HEADER = "Cevap üretilemedi, ilgili bölümler şunlar:"
+NO_INFO_ANSWER = "I couldn't find any information about this question in the uploaded documents."
+FALLBACK_HEADER = "Could not generate an answer. The relevant sections are:"
 EXCERPT_LENGTH = 80
 
 
@@ -27,7 +27,7 @@ def format_raw_chunks(chunks: List[Dict]) -> str:
 
 def format_sources(chunks: List[Dict]) -> str:
     """Source list for the [n] citations: document and page if known, otherwise a short excerpt."""
-    lines = ["Kaynaklar:"]
+    lines = ["Sources:"]
     for i, chunk in enumerate(chunks, 1):
         label = source_label(chunk)
         if not label:

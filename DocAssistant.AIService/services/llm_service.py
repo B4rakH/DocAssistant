@@ -21,12 +21,12 @@ class LLMError(Exception):
 
 
 def source_label(chunk: Dict) -> str:
-    """Document name and page of a chunk, e.g. 'report.pdf, s. 3'. Empty if neither is known."""
+    """Document name and page of a chunk, e.g. 'report.pdf, p. 3'. Empty if neither is known."""
     parts = []
     if chunk.get('document_name'):
         parts.append(str(chunk['document_name']))
     if chunk.get('page') is not None:
-        parts.append(f"s. {chunk['page']}")
+        parts.append(f"p. {chunk['page']}")
     return ", ".join(parts)
 
 
@@ -38,7 +38,7 @@ def build_messages(question: str, chunks: List[Dict]) -> List[Dict]:
         prefix = f"[{i}] ({label})" if label else f"[{i}]"
         sources.append(f"{prefix} {chunk.get('text', '')}")
 
-    user_content = "Kaynaklar:\n" + "\n".join(sources) + f"\n\nSoru: {question}"
+    user_content = "Sources:\n" + "\n".join(sources) + f"\n\nQuestion: {question}"
 
     return [
         {"role": "system", "content": SYSTEM_PROMPT},

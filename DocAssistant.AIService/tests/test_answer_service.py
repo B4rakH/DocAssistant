@@ -35,8 +35,8 @@ def test_llm_success_returns_answer_with_source_list():
     answer = build_answer("How did revenue change?", CHUNKS, llm, relevance_threshold=0.5)
 
     assert answer.startswith("Revenue grew by 10% [1].")
-    assert "Kaynaklar:" in answer
-    assert "[1] report.pdf, s. 3" in answer
+    assert "Sources:" in answer
+    assert "[1] report.pdf, p. 3" in answer
     assert '[2] "Costs were flat."' in answer
     llm.generate.assert_called_once()
 
@@ -47,7 +47,7 @@ def test_llm_error_falls_back_to_raw_chunks():
 
     answer = build_answer("q", CHUNKS, llm, relevance_threshold=0.5)
 
-    assert answer.startswith("Cevap üretilemedi, ilgili bölümler şunlar:")
+    assert answer.startswith("Could not generate an answer. The relevant sections are:")
     assert "[Match 1 - Score: 0.82]\nRevenue grew 10% in 2025." in answer
     assert "[Match 2 - Score: 0.71]\nCosts were flat." in answer
 

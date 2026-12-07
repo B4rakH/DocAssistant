@@ -28,9 +28,9 @@ def test_build_messages_numbers_sources_and_includes_question_and_rules():
     assert [m["role"] for m in messages] == ["system", "user"]
     system, user = messages[0]["content"], messages[1]["content"]
     assert "do not make anything up" in system.lower()
-    assert "[1] (report.pdf, s. 3) Revenue grew 10%." in user
+    assert "[1] (report.pdf, p. 3) Revenue grew 10%." in user
     assert "[2] Costs were flat." in user
-    assert user.rstrip().endswith("Soru: How did revenue change?")
+    assert user.rstrip().endswith("Question: How did revenue change?")
 
 
 def test_build_messages_works_without_document_name_or_page():
@@ -40,7 +40,7 @@ def test_build_messages_works_without_document_name_or_page():
 
     assert "[1] only text" in user
     assert "[2] (a.pdf) named" in user
-    assert "[3] (s. 7) paged" in user
+    assert "[3] (p. 7) paged" in user
 
 
 @patch("services.llm_service.requests.post")
