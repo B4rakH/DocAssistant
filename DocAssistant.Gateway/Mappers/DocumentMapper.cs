@@ -28,6 +28,7 @@ namespace DocAssistant.Gateway.Mappers
                 FilePath = document.FilePath,
                 FileSize = document.FileSize,
                 ContentType = document.ContentType,
+                FileName = document.FileName,
                 CorrelationId = Guid.NewGuid()
             };
         }

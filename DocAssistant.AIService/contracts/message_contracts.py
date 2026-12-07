@@ -31,6 +31,7 @@ class DocumentUploadedEvent:
     file_path: str
     file_size: int = 0
     content_type: Optional[str] = None
+    file_name: Optional[str] = None  # Original upload name, shown as the source of answers
     correlation_id: Optional[str] = None
 
     @classmethod
@@ -42,6 +43,7 @@ class DocumentUploadedEvent:
             file_path=message.get('file_path'),
             file_size=message.get('file_size', 0),
             content_type=message.get('content_type'),
+            file_name=message.get('file_name'),
             correlation_id=message.get('correlation_id'),
         )
         event.validate()

@@ -8,7 +8,8 @@
     "chat_id": { "type": "string", "format": "uuid" },
     "file_path": { "type": "string", "description": "MinIO object path" },
     "file_size": { "type": "integer" },
-    "content_type": { "type": ["string", "null"] }
+    "content_type": { "type": ["string", "null"] },
+    "file_name": { "type": ["string", "null"], "description": "Original upload file name, shown as the source of answers" }
   },
   "required": ["document_id", "chat_id", "file_path"]
 }
